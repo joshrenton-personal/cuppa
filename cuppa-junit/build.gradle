@@ -2,5 +2,12 @@ description = 'Cuppa JUnit Integration'
 
 dependencies {
     compile project(':cuppa')
+
+    // JUnit 4 support: the CuppaRunner used via @RunWith.
     provided group: 'junit', name: 'junit', version: '4.12', transitive: false
+
+    // JUnit 5 (JUnit Platform) support: the CuppaTestEngine, discovered via the ServiceLoader.
+    provided group: 'org.junit.platform', name: 'junit-platform-engine', version: '1.10.1'
+
+    testCompile group: 'org.junit.platform', name: 'junit-platform-launcher', version: '1.10.1'
 }

@@ -35,6 +35,7 @@ import org.forgerock.cuppa.functions.TestFunction;
 import org.forgerock.cuppa.model.Behaviour;
 import org.forgerock.cuppa.model.Option;
 import org.forgerock.cuppa.model.Options;
+import org.forgerock.cuppa.model.SourceLocationOption;
 import org.forgerock.cuppa.model.TagsOption;
 import org.forgerock.cuppa.model.Test;
 import org.forgerock.cuppa.model.TestBlock;
@@ -73,7 +74,7 @@ public enum TestContainer {
             Options options) {
         TestDefinitionContext context = assertIsInTestDefinitionContext("describe");
         InternalTestBlockBuilder testBlockBuilder = new InternalTestBlockBuilder(type, behaviour, context.testClass,
-                description, options);
+                description, withSourceLocation(options, context.testClass));
         context.stack.addLast(testBlockBuilder);
         try {
             function.apply();
@@ -216,7 +217,7 @@ public enum TestContainer {
                 .setTestClass(context.testClass)
                 .setDescription(description)
                 .setFunction(function)
-                .setOptions(options)
+                .setOptions(withSourceLocation(options, context.testClass))
                 .build();
         context.getCurrentDescribeBlock().addTest(test);
     }
@@ -296,6 +297,24 @@ public enum TestContainer {
         } finally {
             contexts.get().removeLast();
         }
+    }
+
+    /**
+     * Augments the given options with the line number in the test class at which the current {@code describe},
+     * {@code when} or {@code it} was defined, if it can be determined. The first stack frame belonging to the test
+     * class (or one of its nested classes) is used, so that intermediate helper methods do not mask the definition
+     * site in the user's test file.
+     */
+    private static Options withSourceLocation(Options options, Class<?> testClass) {
+        String testClassName = testClass.getName();
+        for (StackTraceElement element : new Throwable().getStackTrace()) {
+            String className = element.getClassName();
+            boolean inTestClass = className.equals(testClassName) || className.startsWith(testClassName + "$");
+            if (inTestClass && element.getLineNumber() > 0) {
+                return options.set(new SourceLocationOption(element.getLineNumber()));
+            }
+        }
+        return options;
     }
 
     private TestDefinitionContext assertIsInTestDefinitionContext(String blockType) {

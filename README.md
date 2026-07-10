@@ -50,6 +50,51 @@ Add a test dependency for Cuppa in your project's POM:
 See the [Maven integration guide](http://cuppa.forgerock.org/docs/maven-integration) for details on how to get Maven to
 run the tests automatically.
 
+### JUnit 5 (JUnit Platform)
+
+Cuppa provides a JUnit Platform test engine, so your Cuppa tests can be discovered and run anywhere the JUnit Platform
+is used — build tools (Gradle's `useJUnitPlatform()`, a recent Maven Surefire) and IDEs alike. Add the `cuppa-junit`
+dependency alongside a JUnit Platform launcher (or the engine your build already provides):
+
+```xml
+<dependency>
+    <groupId>org.forgerock.cuppa</groupId>
+    <artifactId>cuppa-junit</artifactId>
+    <version>1.7.1</version>
+    <scope>test</scope>
+</dependency>
+```
+
+Annotate your test class with `@CuppaTest`:
+
+```java
+@CuppaTest
+public class ListTest {
+    {
+        describe("List", () -> {
+            describe("#indexOf", () -> {
+                it("returns -1 when the value is not present", () -> {
+                    List<Integer> list = Arrays.asList(1, 2, 3);
+                    assertThat(list.indexOf(5)).isEqualTo(-1);
+                });
+            });
+        });
+    }
+}
+```
+
+The engine is registered automatically via the `ServiceLoader`, so no further configuration is needed. `@CuppaTest`
+is meta-annotated with JUnit's `@Testable` and Cuppa's `@Test`, which means:
+
+ * **IDE run actions:** IntelliJ IDEA (and other JUnit-Platform-aware IDEs) show a run icon — the "green arrow" — next
+ to the class, and next to individual `describe`, `when` and `it` blocks, so you can run them straight from the editor.
+ * **Run a single block or test:** running an individual `describe`, `when` or `it` executes only that node (as if it
+ were marked with `only`), and navigation jumps to the exact source line where the block or test is defined.
+
+A class annotated with Cuppa's own `@Test` is still discovered by the engine, but only `@CuppaTest` enables the IDE
+run action. See the [JUnit integration guide](http://cuppa.forgerock.org/docs/junit-integration) for more, including
+the JUnit 4 `@RunWith(CuppaRunner.class)` option that remains available.
+
 ### Plain Old Jar File
 
 Alternatively, you can download binaries for the
